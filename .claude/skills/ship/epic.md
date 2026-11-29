@@ -1,21 +1,25 @@
 # Large-feature flow (part of `/ship` and `/ship-parallel`)
 
-You arrive here from `SKILL.md` Step 1 with a scope document written by the
-planner, or from Step 0 with an epic id to resume (skip to E5). Everything
-in `SKILL.md` still applies: lean context, no questions, escalate rather
-than guess, Fable with an Opus fallback for planning-type stages.
+You arrive here from `SKILL.md` Step 1 with an issue the planner triaged as
+large, or from Step 0 with an issue already marked `type: epic` to resume
+(skip to E4). Everything in `SKILL.md` still applies: lean context, no
+questions, escalate rather than guess, Fable with an Opus fallback for
+planning-type stages, and the issue-file rules in "The tracker".
+
+The original issue **becomes the epic**: its id is the epic id, and its
+file lists the task issues. There is no separate epic id.
 
 ## E1: Scope (two passes, two agents)
 
-The Step 1 planner only triaged the ticket as large. Build the scope
+The Step 1 planner only triaged the issue as large. Build the scope
 document at `plan/epics/<slug>/scope.md` in the main working tree
 (untracked) with two fresh subagents run in order. Each follows
 "Large feature: scope document" in `.claude/skills/plan_feat/SKILL.md`:
 
 1. **Codebase scoping.** Spawn with **model `opus`**, `PASS: CONTEXT`, the
-   full Orbit issue, and the scope path.
+   full issue file, and the scope path.
 2. **Define done.** Spawn with **model `fable`** (Opus fallback),
-   `PASS: DONE`, the full Orbit issue, the scope path, and the triage
+   `PASS: DONE`, the full issue file, the scope path, and the triage
    rationale. It returns its assumptions list.
 
 Keep the path and assumptions only. Don't read the whole document into
@@ -32,31 +36,35 @@ giving it **only** the scope path.
 `tasks.md` yourself:
 - every `Depends on:` refers to a task that exists
 - the dependency graph has no cycles
-- each task's Description plus Start prompt fits in 3,800 characters
 
 If any check fails, send the specific failures back to the same breakdown
 subagent once (SendMessage) to fix. If they still fail, escalate.
 
-## E3: Orbit setup
+## E3: Scope PR with task issues (docs only, merged before any task)
 
-Do these in order, and don't create anything until step 1 is done.
+1. Create branch `docs/<slug>-scope` from the latest `origin/<base>` in
+   worktree `../<repo-name>-<slug>-scope`. Move `scope.md` and `tasks.md`
+   into `plan/epics/<slug>/` there.
+2. **Allocate ids.** Use the epic's id prefix (e.g. `RG`). The next number is
+   one more than the highest number among all `issues/<PREFIX>-*.md` files
+   on `origin/<base>`, padded to the same width. Assign ids in **dependency
+   order** (a task's dependencies first), so each file can cite real ids.
+3. **Create one issue file per task** at `issues/<ID>.md` in the scope
+   worktree, following `issues/README.md`:
 
-1. **Sprint.** `orbit_list_sprints` with `status: active`, and take the
-   newest. If none is active, take the newest `planned` sprint and flag it in
-   the report. If there are none at all, carry on without a sprint and flag it.
-2. **Epic.** `orbit_create_epic`: title = the feature name, board `dev`,
-   status `active`, and a summary (≤1,200 chars) of scope §1 ending with
-   `Scope: plan/epics/<slug>/scope.md`.
-3. **Tasks.** Create one issue per task in **dependency order** (a task's
-   dependencies first), so each description can cite real ids. For each one,
-   `orbit_create_issue` with `epicId`, the task title, `issueType: Task`,
-   `status: brief`, the parent issue's priority, labels `["epic:<slug>"]`,
-   and this description:
-
-   ```
-   Epic task: T<n>
-   Depends on: DEV-031, DEV-032        (or: none)
-   Scope: plan/epics/<slug>/scope.md
+   ```markdown
+   ---
+   id: RG-031
+   title: <task title from tasks.md>
+   type: task
+   status: open
+   priority: <the epic's priority>
+   labels: [epic:<slug>]
+   epic: RG-012
+   task: T<n>
+   depends_on: [RG-029, RG-030]      # or: []
+   scope: plan/epics/<slug>/scope.md
+   ---
 
    ## Description
    <from tasks.md>
@@ -65,48 +73,50 @@ Do these in order, and don't create anything until step 1 is done.
    <from tasks.md>
    ```
 
-   The first three lines are machine-read. Keep them exactly like this.
-4. Write each task's Orbit id into `tasks.md` (`- Orbit: DEV-031`).
-5. `orbit_add_epic_to_sprint` with the sprint from step 1, if there is one.
-6. **Close the parent issue.** `orbit_update_issue`: append
-   `\n\nSplit into epic <EPC-id>: <first-id>…<last-id>.` to its existing
-   description, and set status `done`.
-
-## E4: Scope PR (docs only, merged before any task)
-
-1. Create branch `docs/<slug>-scope` from the latest base in worktree
-   `../<repo-name>-<slug>-scope`. Move `scope.md` and `tasks.md` into
-   `plan/epics/<slug>/` there, commit, push, and open a PR titled
-   `Epic scope: <feature name> (<EPC-id>)`.
-2. Spawn a subagent (model `opus`) to follow `.claude/skills/merge/SKILL.md`
+   The front-matter is machine-read. Keep these keys exactly.
+4. Write each task's issue id into `tasks.md` (`- Issue: RG-031`).
+5. **Turn the original issue into the epic.** In its file, set
+   `type: epic`, `status: active`, `scope: plan/epics/<slug>/scope.md`,
+   `tasks: [RG-029, …, RG-037]` (in `T<n>` order), and append
+   `\n\nSplit into tasks <first-id>…<last-id>.` to the body.
+6. Commit, push, and open a PR titled `Epic scope: <feature name> (<epic-id>)`.
+7. Spawn a subagent (model `opus`) to follow `.claude/skills/merge/SKILL.md`
    in **epic scope PR** mode with the PR number and this line:
-   `PIPELINE AUTHORIZATION: epic-scope-pr for <EPC-id>; docs only.`
-3. Verify that `gh pr view --json state` shows `MERGED`. Otherwise escalate.
+   `PIPELINE AUTHORIZATION: epic-scope-pr for <epic-id>; docs only.`
+8. Verify that `gh pr view --json state` shows `MERGED`. Otherwise escalate.
+   Then `git fetch origin`.
 
-## E5: Execution loop
+## E4: Execution loop
 
-The loop takes its state from Orbit, not from your memory. That's what makes
-it resumable with `/ship <EPC-id>`. At the start and after each task
-finishes:
+The loop takes its state from git and GitHub, not from your memory. That's
+what makes it resumable with `/ship <epic-id>`. At the start and after each
+task finishes:
 
-1. `orbit_list_issues` with `epicId`. Parse each description's
-   `Epic task:` and `Depends on:` lines.
-2. Classify each task:
-   - **done**: merged.
-   - **paused**: status `review` (rated HIGH, waiting for the human) or
-     `blocked`. Don't touch it.
-   - **ready**: status `brief`, and every dependency is `done`.
-   - **in-flight leftover**: status `progress` from an interrupted run.
-     Check `gh pr list --head feat/<slug> --state open`. If a PR exists,
-     resume at `SKILL.md` Step 3. If the branch exists but has no PR, resume
-     at Step 2. Otherwise restart at Step 1. Treat it as ready.
+1. `git fetch origin`. Read the epic file from `origin/<base>`, and each task
+   file listed in its `tasks:` from `origin/<base>`. Note each task's `task:`
+   and `depends_on:`.
+2. Classify each task, checking in this order:
+   - **done**: its base-branch copy says `status: done`, or
+     `gh pr list --head <its feat/ branch> --state merged` returns a PR.
+   - **paused**: a branch `origin/feat/<task-id-lowercase>-*` exists and that
+     branch's copy of the issue file says `review` (rated HIGH, waiting for
+     the human) or `blocked`. Don't touch it.
+   - **in-flight leftover**: that branch's copy says `progress`, from an
+     interrupted run. Check `gh pr list --head feat/<slug> --state open`. If
+     a PR exists, resume at `SKILL.md` Step 3. If there is no PR, resume at
+     Step 2. Treat it as ready.
+   - **ready**: no feature branch, base copy says `open`, and every
+     dependency is done.
    - **waiting**: anything else, meaning a dependency isn't done. This
      covers the "continue with independent tasks" rule: dependents of a
      paused task wait, and everything else keeps going.
-3. If nothing is ready, go to E6.
+   Also skip any task that escalated earlier **in this run** before it had a
+   branch. Its `blocked` status is only in the main working tree, so it
+   would otherwise look ready again.
+3. If nothing is ready, go to E5.
 
-Run each task by following `SKILL.md` Steps 0 to 5 for its Orbit issue id,
-passing `FORCE_ATOMIC` and the scope path to the planner. The ticket's
+Run each task by following `SKILL.md` Steps 0 to 5 for its issue id,
+passing `FORCE_ATOMIC` and the scope path to the planner. The task's
 Start prompt is the planner's main brief. Per-task push notifications are
 only sent for HIGH or escalated tasks. Escalations here are per task: set
 that task `blocked` and keep looping. Don't stop the epic.
@@ -114,7 +124,7 @@ that task `blocked` and keep looping. Don't stop the epic.
 ### MODE=sequential
 
 Take the ready task with the lowest `T<n>`, run it through Step 5, and go
-back to E5.1.
+back to E4.1.
 
 ### MODE=parallel
 
@@ -138,37 +148,39 @@ Work in **waves**:
    push". Then do one reviewer round. If the reviewer declines, escalate that
    task. Otherwise continue to Step 5 with the rating it already had. Raise
    it to at least **med** if conflict resolution touched logic.
-5. Go back to E5.1.
+5. Go back to E4.1.
 
-## E6: Close out or pause
+## E5: Close out or pause
 
-**All tasks done:** open a docs-only PR from branch `docs/<slug>-closeout`
-and spawn a subagent (model `opus`) to follow
-`.claude/skills/merge/SKILL.md` in **epic close-out** mode with this line:
-`PIPELINE AUTHORIZATION: epic-closeout for <EPC-id>; docs only.`
+**All tasks done:** open a docs-only PR from branch `docs/<slug>-closeout`.
+On that branch, set the epic file's status to `complete`. Then spawn a
+subagent (model `opus`) to follow `.claude/skills/merge/SKILL.md` in
+**epic close-out** mode with this line:
+`PIPELINE AUTHORIZATION: epic-closeout for <epic-id>; docs only.`
 It folds the scope's durable knowledge into `docs/`, deletes
-`plan/epics/<slug>/`, and merges. Verify that it merged, then set the epic
-status to `complete` (`orbit_update_epic`).
+`plan/epics/<slug>/`, and merges. Verify that it merged.
 
 **Some tasks paused or blocked:** leave the epic `active` and don't close
-out. A later `/ship <EPC-id>` resumes it.
+out. A later `/ship <epic-id>` resumes it.
 
-## E7: Epic report
+## E6: Epic report
 
 1. Reset the stage marker to `idle`, as in `SKILL.md`.
 2. Send one PushNotification (under 200 chars), e.g.
-   `EPC-07 CSV export: 6/9 merged, DEV-034 HIGH needs review, 2 waiting on it`.
+   `RG-012 CSV export: 6/9 merged, RG-034 HIGH needs review, 2 waiting on it`.
 3. Print in the terminal:
-   - epic id, title, sprint (or the fallback that was used), and mode
-   - a table: `Task | Orbit id | Title | Criticality | PR | Status`
+   - epic id, title, and mode
+   - a table: `Task | Issue | Title | Criticality | PR | Status`
    - for each HIGH or blocked task: the one-line reason, and the next step
      (review the summary, then `/finish-cleanup` or `/execute`; afterwards
-     run `/ship <EPC-id>` to resume)
+     run `/ship <epic-id>` to resume)
    - planner and breakdown assumptions, and any model fallbacks
 
 ## Epic escalation
 
-This applies to failures before E5: blocked breakdown, Orbit setup errors,
-or a failed scope PR. Set the parent issue to `blocked`. Report what exists so
-far (epic id, created tasks, the scope path on disk), send one push
-notification, and stop. Never delete Orbit items you created.
+This applies to failures before E4: blocked breakdown, a failed scope PR, or
+errors creating the issue files. Set the epic's original issue to `blocked`
+(in the scope worktree if it exists and its PR is unmerged, otherwise in the
+main working tree, uncommitted). Report what exists so far (scope path on
+disk, scope branch and PR if any, task ids allocated), send one push
+notification, and stop. Never delete issue files or branches you created.

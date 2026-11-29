@@ -105,7 +105,7 @@ follows. In section 6, list constraints and hazards (fragile areas, missing
 tests, coupling). Cite file paths. Describe what *exists*. Don't design the
 feature.
 
-**`PASS: DONE` (define done, run on Fable).** Read the ticket and the scope
+**`PASS: DONE` (define done, run on Fable).** Read the issue and the scope
 file's sections 2 and 6 first. Verify in the code only what you need, and
 don't redo the scoping. Then fill in the remaining sections, describing the
 completed feature at two levels:

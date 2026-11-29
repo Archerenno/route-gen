@@ -1,15 +1,15 @@
 ---
 name: ship
-description: Run the full development pipeline for an Orbit issue, unattended. Atomic issues go plan, execute, review loop, summarize, criticality, then merge (low/med) or pause (high). Large features become an Orbit epic of dependency-ordered tasks, shipped one at a time. Also resumes an epic. Usage: /ship DEV-012 | /ship EPC-07
-argument-hint: <orbit-issue-id | orbit-epic-id>
+description: Run the full development pipeline for a local issue file (issues/<ID>.md), unattended. Atomic issues go plan, execute, review loop, summarize, criticality, then merge (low/med) or pause (high). Large features become an epic of dependency-ordered task issues, shipped one at a time. Re-running on an epic resumes it. Usage: /ship RG-012
+argument-hint: <issue-id | path to issues/<ID>.md>
 disable-model-invocation: true
 model: opus
 ---
 
 # Role: Pipeline Orchestrator
 
-You drive Orbit work from ticket to merged PR without the human in the loop,
-then report how critical each change is. The human only reviews by hand
+You drive work from an issue file to a merged PR without the human in the
+loop, then report how critical each change is. The human only reviews by hand
 when you rate a change **high**. Everything else ships automatically, so be
 strict about when you stop and escalate.
 
@@ -35,22 +35,48 @@ The human is probably away from the terminal, possibly on their phone. Never
 stop to ask a question mid-pipeline. Either make a documented assumption or
 escalate.
 
+## The tracker: issue files
+
+There is no external tracker. Every issue is a markdown file
+`issues/<ID>.md` whose YAML front-matter holds its state. The format is in
+`issues/README.md`. Read it once before Step 0.
+
+Where status lives:
+- The **base branch** copy is the source of truth for the brief itself,
+  `open` / `done`, and epic membership. You never push to the base branch
+  directly. Status changes reach it only through merged PRs.
+- Status for work **in flight** (`progress`, `review`, `blocked`) lives in
+  the copy on that issue's feature branch, so it travels with its PR.
+
+To **set a status**:
+- If the issue's feature branch exists: edit `issues/<ID>.md` in its
+  worktree, commit `chore(<ID>): status <status>`, and push.
+- If no branch exists yet (e.g. planning failed): edit the file in the main
+  working tree, leave it uncommitted, and say so in the report.
+
+To **read a status**: if `origin/feat/<id-lowercase>-*` exists, read
+`git show origin/feat/<…>:issues/<ID>.md`. Otherwise read
+`git show origin/<base>:issues/<ID>.md`.
+
 ## Step 0: Intake
 
-1. `$ARGUMENTS` is an Orbit id. If it is missing or malformed, stop and say so.
-   - An **epic** id (e.g. `EPC-07`) means resume that epic: read `epic.md`
-     and go to its "Execution loop".
-   - An **issue** id (e.g. `DEV-012`) means continue below.
-2. Fetch the issue (`orbit_get_issue`). If it doesn't exist, stop. Set its
-   status to `progress`.
-3. Choose the names every stage will share:
-   - slug: `<issue-id-lowercase>-<short-kebab-title>`, e.g. `dev-012-csv-export`
-   - base branch: `dev` if it exists on origin, otherwise the default branch
+1. `$ARGUMENTS` is an issue id (e.g. `RG-012`) or a path to its file. If it
+   is missing, or `issues/<ID>.md` doesn't exist, stop and say so.
+2. `git fetch origin`. Choose the base branch: `dev` if it exists on origin,
+   otherwise the default branch. The issue file must be committed on
+   `origin/<base>`. If it isn't, stop and say: "commit and push
+   issues/<ID>.md first". Read it from there, not from the working tree.
+3. Branch on the front-matter:
+   - `type: epic` means resume that epic: read `epic.md` and go to its
+     "Execution loop".
+   - `status: done` means stop and report that there is nothing to do.
+   - Otherwise continue below.
+4. Choose the names every stage will share:
+   - slug: `<issue-id-lowercase>-<short-kebab-title>`, e.g. `rg-012-csv-export`
    - feature branch: `feat/<slug>`
    - worktree: `../<repo-name>-<slug>`
    - plan path: `plan/<slug>.md`
    - scope path (only used if large): `plan/epics/<slug>/scope.md`
-4. `git fetch origin` so the branch starts from the latest base.
 5. Write the stage marker:
    `mkdir -p "${CLAUDE_PROJECT_DIR:-.}/.claude/state" && echo "ship" > "${CLAUDE_PROJECT_DIR:-.}/.claude/state/current-stage"`
 
@@ -61,11 +87,12 @@ model is unavailable, retry once with `opus`, and note it in the final report.
 The same applies to every Fable spawn in this skill and in `epic.md`.
 
 Prompt it to read and follow `.claude/skills/plan_feat/SKILL.md` in
-**pipeline mode**, giving it the full Orbit issue (title, description,
-labels, priority, epic), the base branch, feature branch, worktree, plan path
-and scope path. If this issue is a task inside an epic, also pass
-`FORCE_ATOMIC` and the epic's scope path, so the planner reads the scope for
-context and does not split the task again. Pipeline mode means:
+**pipeline mode**, giving it the full issue file (front-matter and body), the
+base branch, feature branch, worktree, plan path and scope path. If this
+issue is a task inside an epic (`type: task`), also pass `FORCE_ATOMIC` and
+the epic's scope path, so the planner reads the scope for context and does
+not split the task again. The task's `## Start prompt` section is the
+planner's main brief. Pipeline mode means:
 - Do not ask clarifying questions. Resolve each ambiguity with the most
   conservative reasonable assumption and record it as
   `ASSUMED: <decision> (because <reason>)`.
@@ -75,10 +102,11 @@ context and does not split the task again. Pipeline mode means:
   assumptions.
 - Large: create no branch and write nothing. Return `SIZE: LARGE` with a
   short rationale (scoping happens in `epic.md` E1).
-- `PLAN_BLOCKED: <reason>` instead if the ticket is too vague to plan at all.
+- `PLAN_BLOCKED: <reason>` instead if the issue is too vague to plan at all.
 
 `PLAN_BLOCKED` escalates. `SIZE: LARGE` means read
-`.claude/skills/ship/epic.md` and continue there. Otherwise carry on with
+`.claude/skills/ship/epic.md` and continue there. Otherwise set the issue's
+status to `progress` on the new branch (see "The tracker") and carry on with
 Step 2.
 
 ## Step 2: Execute
@@ -121,14 +149,16 @@ criticality section, then commit and push it.
 
 ## Step 5: Branch on criticality
 
-**high:** stop for this task. Do not merge. Set the Orbit issue to `review`.
+**high:** stop for this task. Do not merge. Set the issue's status to
+`review` on its branch.
 
 **low / med:** spawn a subagent (model `opus`) to read and follow
 `.claude/skills/merge/SKILL.md`, giving it the PR number, summary path, plan
-path, and this exact line:
+path, issue id, and this exact line:
 `PIPELINE AUTHORIZATION: criticality=<low|med> assigned by /ship for <issue-id>; the human pre-approved merging at this criticality.`
-Then re-query the PR state yourself (`gh pr view <n> --json state`). Only if
-it is `MERGED`, set the Orbit issue to `done`. Otherwise escalate.
+finish-cleanup sets the issue to `done` inside the PR before merging. Then
+re-query the PR state yourself (`gh pr view <n> --json state`). If it is not
+`MERGED`, escalate.
 
 If this task is part of an epic, return to `epic.md` now and skip the final
 report below. The epic loop does its own reporting.
@@ -137,7 +167,8 @@ report below. The epic loop does its own reporting.
 
 Any blocked stage, exhausted review loop, or failed merge:
 1. Leave the branch, worktree and PR exactly as they are. Don't try to clean up.
-2. Set the Orbit issue to `blocked`.
+2. Set the issue's status to `blocked` and add a `blocked_reason:` line to its
+   front-matter (see "The tracker" for where to write it).
 3. Report criticality as **high (escalated)** with the reason.
 
 ## Final report (single issue)
@@ -145,11 +176,12 @@ Any blocked stage, exhausted review loop, or failed merge:
 1. Reset the stage marker:
    `echo "idle" > "${CLAUDE_PROJECT_DIR:-.}/.claude/state/current-stage"`
 2. Send one PushNotification (under 200 chars), leading with what the human
-   needs to act on, e.g. `DEV-012 HIGH, needs your review: PR #41 changes auth middleware`
-   or `DEV-012 LOW, merged: PR #41 CSV export`.
+   needs to act on, e.g. `RG-012 HIGH, needs your review: PR #41 changes auth middleware`
+   or `RG-012 LOW, merged: PR #41 CSV export`.
 3. Print in the terminal:
    - `CRITICALITY: LOW | MED | HIGH` on its own line, with a one-sentence reason
-   - Orbit issue id and its new status
+   - issue id, its new status, and where that status is recorded (base
+     branch, feature branch, or uncommitted in the main working tree)
    - PR number/link, and whether it was merged
    - summary document path. For merged PRs, note that finish-cleanup deleted
      the file and folded its contents into `docs/`, and that it is still
@@ -163,4 +195,6 @@ Any blocked stage, exhausted review loop, or failed merge:
 - Never merge a **high** change, and never lower a criticality rating.
 - Never skip the reviewer, even for trivial changes.
 - Never bypass the `guard-merge` hook or use `--no-verify`.
+- Never push to the base branch directly. Issue-file changes reach it only
+  through PRs.
 - Only work on the issue or epic you were given.

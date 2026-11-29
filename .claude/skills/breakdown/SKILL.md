@@ -1,6 +1,6 @@
 ---
 name: breakdown
-description: Split a large feature's scope document into atomic, dependency-ordered tasks, each with a title, description, dependencies and a start prompt. Writes tasks.md next to the scope. Does not touch Orbit, git branches, or code.
+description: Split a large feature's scope document into atomic, dependency-ordered tasks, each with a title, description, dependencies and a start prompt. Writes tasks.md next to the scope. Does not create issue files, git branches, or code.
 allowed-tools: Read, Grep, Glob, Write(plan/epics/**)
 model: fable
 ---
@@ -56,7 +56,7 @@ Scope: plan/epics/<epic-slug>/scope.md
 ## T1: <title, max 180 chars>
 - Depends on: none
 - Risk: low | med | high (your expectation; the real rating comes later)
-- Orbit: (filled in by /ship)
+- Issue: (filled in by /ship)
 
 ### Description
 What this task delivers, why it exists in the epic, which integration points
@@ -72,7 +72,9 @@ this task (because a sibling task covers it).
 ```
 
 Keep each task's Description plus Start prompt under ~3,500 characters. They
-become one Orbit ticket description, which is capped at 4,000.
+become the body of that task's issue file (`issues/<ID>.md`), and the
+planner reads it as its whole brief, so it has to be focused and
+self-contained.
 
 ## Output contract
 

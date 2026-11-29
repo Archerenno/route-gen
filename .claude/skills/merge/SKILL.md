@@ -63,8 +63,10 @@ If any precondition fails, stop.
 Two authorization lines select a reduced flow. Both still require Step 0.
 
 **`PIPELINE AUTHORIZATION: epic-scope-pr …`**: the PR only adds
-`plan/epics/<slug>/scope.md` and `tasks.md`. Check with
-`gh pr diff --name-only` that it touches nothing else, and stop if it does.
+`plan/epics/<slug>/scope.md` and `tasks.md`, adds the epic's task issue
+files under `issues/`, and edits the epic's own issue file. Check with
+`gh pr diff --name-only` that it touches nothing outside `plan/epics/<slug>/`
+and `issues/`, and stop if it does.
 Skip Steps 1 and 2, do Step 3 (no test run is needed for a docs-only diff),
 then Step 4.
 
@@ -74,7 +76,8 @@ of a summary: fold its durable knowledge (architecture, contracts, design
 decisions, hazards, deferred follow-ups) into `docs/`. Apply Step 2.1's
 verification to it. Then `git rm -r plan/epics/<slug>/`, and continue with
 Step 2.3, Step 3 and Step 4. Stop if the diff touches anything outside
-`docs/` and `plan/epics/<slug>/`.
+`docs/`, `plan/epics/<slug>/` and the epic's own `issues/<epic-id>.md`
+(whose status `/ship` sets to `complete` on this branch).
 
 In normal per-task runs, **never delete anything under `plan/epics/`**.
 Other tasks in the epic still need it.
@@ -104,7 +107,12 @@ Other tasks in the epic still need it.
      choosing.
    - Keep the `Functionality | How to simulate/test | Expected output` column
      shape the summary used; do not compress it into prose.
-5. Commit them onto the feature branch.
+5. **Close the issue.** If the feature slug starts with an issue id
+   (e.g. `rg-034-…`) and `issues/<ID>.md` exists, set its front-matter
+   `status: done` and remove any `blocked_reason:` line. Doing it here,
+   inside the PR, is what records it on the base branch. It is also what
+   lets a paused epic resume after you finish a HIGH task by hand.
+6. Commit them onto the feature branch.
 
 ## Step 2 — Remove the disposable working files (still pre-merge)
 
@@ -172,10 +180,8 @@ worktrees only — there is nothing left to commit, which is the point.
      same session; for anything older it is a no-op. If the worktree is the
      current directory, leave it and give the human the exact command.
 4. Leave the repository clean; only documentation that remains useful now
-   that the feature is complete.
-5. If the feature slug starts with an Orbit issue id (e.g. `dev-034-…`) and
-   the Orbit tools are available, set that issue's status to `done`. This is
-   what lets a paused epic resume after you finish a HIGH task by hand.
+   that the feature is complete. Issue files under `issues/` are permanent
+   records. Never delete them.
 
 ## Guardrails
 
