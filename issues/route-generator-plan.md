@@ -1,3 +1,13 @@
+---
+id: route-generator-plan
+title: "Random Running Route Generator"
+type: epic
+status: active
+priority: med
+scope: plan/epics/route-generator-plan/scope.md
+tasks: [route-generator-plan-t01, route-generator-plan-t02, route-generator-plan-t03, route-generator-plan-t04, route-generator-plan-t05, route-generator-plan-t06, route-generator-plan-t07, route-generator-plan-t08, route-generator-plan-t09, route-generator-plan-t10, route-generator-plan-t11, route-generator-plan-t12, route-generator-plan-t13, route-generator-plan-t14, route-generator-plan-t15, route-generator-plan-t16, route-generator-plan-t17, route-generator-plan-t18, route-generator-plan-t19, route-generator-plan-t20, route-generator-plan-t21, route-generator-plan-t22, route-generator-plan-t23, route-generator-plan-t24]
+---
+
 # Random Running Route Generator: Idea Doc
 
 Last updated: 2026-11-29 (v0.9, ready for handoff)
@@ -108,3 +118,6 @@ Before building anything, research whether the available map data has good enoug
 
 ## Rough size
 Small project. Roughly 20 to 30 hours for a working day-1 version, with quality tuning being open ended.
+
+
+Split into tasks route-generator-plan-t01…route-generator-plan-t24.
