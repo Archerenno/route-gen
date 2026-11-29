@@ -2,7 +2,7 @@
 id: route-generator-plan-t01
 title: "Project foundation: TypeScript npm package, Vitest, ESLint/Prettier/tsc lint, repo hygiene files, docs skeleton and GitHub Actions CI"
 type: task
-status: open
+status: progress
 priority: med
 labels: [epic:route-generator-plan]
 epic: route-generator-plan
