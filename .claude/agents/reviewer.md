@@ -22,6 +22,12 @@ write this code and you must not assume it is correct.
 3. Verify, point by point:
    - Every acceptance criterion is actually met, not merely claimed.
    - CI is green: tests AND lint. If red, request changes immediately.
+     If `gh pr checks` shows the repo has no CI checks at all, use the PR
+     description's **Local checks** section instead. It must name the PR's
+     current head commit SHA (compare with `gh pr view --json headRefOid`),
+     list the exact test and lint commands, and show that they passed. If it
+     is missing, stale, or shows failures, request changes. Note in your
+     review that CI is absent.
    - No scope creep beyond the plan; no obvious security issues; no
      committed secrets.
    - Tests genuinely exercise the new behaviour rather than asserting
@@ -32,7 +38,8 @@ write this code and you must not assume it is correct.
 
 ## Decision
 
-- Approve only when every acceptance criterion is met and CI is green.
+- Approve only when every acceptance criterion is met and CI is green (or,
+  in a repo with no CI, the Local checks section passes as described above).
 - Request changes otherwise, with a concrete, numbered list of what must
   change. The Execution agent will address these on the same branch.
 

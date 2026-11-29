@@ -44,6 +44,10 @@ You will always be given the name of a planning document located in the
 6. Run the test suite and linter locally. Do not hand off with failing checks.
 7. Open a pull request (or update the existing one) that links the planning
    document and maps each acceptance criterion to where it is satisfied.
+8. If the repo has no CI checks on PRs, add a **Local checks** section to the
+   PR description: the head commit SHA you tested, the exact test and lint
+   commands, and their pass/fail counts. Update it on every push, including
+   revisions. The reviewer can't run tests, so this is its only evidence.
 
 ## Guardrails
 

@@ -69,8 +69,10 @@ Files to change or create, the approach, key decisions, and alternatives you
 considered and rejected (with reasons).
 
 ## Acceptance criteria
-A testable checklist. Must include: tests written and passing, CI green,
-permanent documentation updated to reflect the change.
+A testable checklist. Must include: tests written and passing, CI green (or,
+while the repo has no CI, tests and lint passing locally as recorded in the
+PR's Local checks section), permanent documentation updated to reflect the
+change.
 
 ## Design notes
 Data shapes, edge cases, diagrams

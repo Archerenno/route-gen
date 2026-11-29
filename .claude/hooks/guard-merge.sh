@@ -6,10 +6,18 @@
 # Claude Code tracks natively, so it only holds if every skill's Step 0 runs.
 
 input=$(cat)
-cmd=$(echo "$input" | jq -r '.tool_input.command // empty')
+
+# Extract the command with jq when it's installed. Otherwise match against the
+# raw JSON payload. That can only over-match (e.g. on the description field),
+# so the hook fails closed rather than silently allowing merges.
+if command -v jq >/dev/null 2>&1; then
+  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
+else
+  cmd=$input
+fi
 
 stage_file="${CLAUDE_PROJECT_DIR:-.}/.claude/state/current-stage"
-stage=$(cat "$stage_file" 2>/dev/null || echo "unknown")
+stage=$(tr -d '[:space:]' < "$stage_file" 2>/dev/null || echo "unknown")
 
 is_guarded=false
 case "$cmd" in
@@ -19,7 +27,7 @@ case "$cmd" in
 esac
 
 if [ "$is_guarded" = true ] && [ "$stage" != "finish-cleanup" ]; then
-  echo "Blocked: '$cmd' is only allowed during the finish-cleanup stage (current stage: $stage)." >&2
+  echo "Blocked: merges and plan/summary deletions are only allowed during the finish-cleanup stage (current stage: ${stage:-unknown})." >&2
   exit 2
 fi
 

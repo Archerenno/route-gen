@@ -30,7 +30,11 @@ your own context. The breakdown agent reads it.
 Spawn a **new** subagent with **model `fable`**. It must not be the planner
 continued; a new one keeps the breakdown independent of how the scope was
 written. Prompt it to read and follow `.claude/skills/breakdown/SKILL.md`,
-giving it **only** the scope path.
+giving it **only** the scope path, plus these standing rules:
+- If the repo has no CI yet, the first code-carrying foundation task also
+  adds a CI workflow (GitHub Actions) that runs the tests and lint on PRs,
+  with no secrets. Later tasks then get real CI.
+- The idea-doc reading rules from `SKILL.md` Step 1.
 
 `BREAKDOWN_BLOCKED` escalates (see "Epic escalation"). Otherwise check
 `tasks.md` yourself:
