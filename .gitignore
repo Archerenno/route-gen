@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Local environment (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+
+# Data pipeline outputs
+data/raw/
+data/build/
+
+# Build and test outputs
+dist/
+coverage/
+.vite/
+*.log
+
+# OS files
+.DS_Store
+
+# Pipeline runtime state
+.claude/state/
