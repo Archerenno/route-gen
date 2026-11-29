@@ -107,8 +107,9 @@ Other tasks in the epic still need it.
      choosing.
    - Keep the `Functionality | How to simulate/test | Expected output` column
      shape the summary used; do not compress it into prose.
-5. **Close the issue.** If the feature slug starts with an issue id
-   (e.g. `rg-034-…`) and `issues/<ID>.md` exists, set its front-matter
+5. **Close the issue.** The feature slug is the issue id, so `issues/<slug>.md`
+   normally exists. If it does, set its front-matter (insert a block if it
+   has none)
    `status: done` and remove any `blocked_reason:` line. Doing it here,
    inside the PR, is what records it on the base branch. It is also what
    lets a paused epic resume after you finish a HIGH task by hand.

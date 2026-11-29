@@ -45,24 +45,22 @@ subagent once (SendMessage) to fix. If they still fail, escalate.
 1. Create branch `docs/<slug>-scope` from the latest `origin/<base>` in
    worktree `../<repo-name>-<slug>-scope`. Move `scope.md` and `tasks.md`
    into `plan/epics/<slug>/` there.
-2. **Allocate ids.** Use the epic's id prefix (e.g. `RG`). The next number is
-   one more than the highest number among all `issues/<PREFIX>-*.md` files
-   on `origin/<base>`, padded to the same width. Assign ids in **dependency
-   order** (a task's dependencies first), so each file can cite real ids.
-3. **Create one issue file per task** at `issues/<ID>.md` in the scope
+2. **Task ids** are `<epic-id>-t<NN>`, from the task's `T<n>` with two
+   digits, e.g. `route-generator-plan-t03` for T3.
+3. **Create one issue file per task** at `issues/<task-id>.md` in the scope
    worktree, following `issues/README.md`:
 
    ```markdown
    ---
-   id: RG-031
+   id: route-generator-plan-t03
    title: <task title from tasks.md>
    type: task
    status: open
-   priority: <the epic's priority>
-   labels: [epic:<slug>]
-   epic: RG-012
-   task: T<n>
-   depends_on: [RG-029, RG-030]      # or: []
+   priority: <the epic's priority, or med if it has none>
+   labels: [epic:<epic-id>]
+   epic: route-generator-plan
+   task: T3
+   depends_on: [route-generator-plan-t01, route-generator-plan-t02]   # or: []
    scope: plan/epics/<slug>/scope.md
    ---
 
@@ -74,11 +72,12 @@ subagent once (SendMessage) to fix. If they still fail, escalate.
    ```
 
    The front-matter is machine-read. Keep these keys exactly.
-4. Write each task's issue id into `tasks.md` (`- Issue: RG-031`).
-5. **Turn the original issue into the epic.** In its file, set
-   `type: epic`, `status: active`, `scope: plan/epics/<slug>/scope.md`,
-   `tasks: [RG-029, …, RG-037]` (in `T<n>` order), and append
-   `\n\nSplit into tasks <first-id>…<last-id>.` to the body.
+4. Write each task's issue id into `tasks.md` (`- Issue: <task-id>`).
+5. **Turn the original issue into the epic.** In its front-matter (insert one
+   if the file has none), set `id`, `type: epic`, `status: active`,
+   `scope: plan/epics/<slug>/scope.md`, and `tasks: [<task ids in T<n>
+   order>]`. Append `\n\nSplit into tasks <first-id>…<last-id>.` to the
+   end of the body, and change nothing else in the body.
 6. Commit, push, and open a PR titled `Epic scope: <feature name> (<epic-id>)`.
 7. Spawn a subagent (model `opus`) to follow `.claude/skills/merge/SKILL.md`
    in **epic scope PR** mode with the PR number and this line:
@@ -98,7 +97,7 @@ task finishes:
 2. Classify each task, checking in this order:
    - **done**: its base-branch copy says `status: done`, or
      `gh pr list --head <its feat/ branch> --state merged` returns a PR.
-   - **paused**: a branch `origin/feat/<task-id-lowercase>-*` exists and that
+   - **paused**: the branch `origin/feat/<task-id>` exists and that
      branch's copy of the issue file says `review` (rated HIGH, waiting for
      the human) or `blocked`. Don't touch it.
    - **in-flight leftover**: that branch's copy says `progress`, from an
@@ -167,7 +166,7 @@ out. A later `/ship <epic-id>` resumes it.
 
 1. Reset the stage marker to `idle`, as in `SKILL.md`.
 2. Send one PushNotification (under 200 chars), e.g.
-   `RG-012 CSV export: 6/9 merged, RG-034 HIGH needs review, 2 waiting on it`.
+   `route-generator-plan CSV export: 6/9 merged, route-generator-plan-t04 HIGH needs review, 2 waiting on it`.
 3. Print in the terminal:
    - epic id, title, and mode
    - a table: `Task | Issue | Title | Criticality | PR | Status`

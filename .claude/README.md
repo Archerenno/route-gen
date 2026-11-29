@@ -4,17 +4,17 @@ The files above contain the prompts (under skills and agents) and the hook is ju
 
 ## One-command pipeline: `/ship <issue-id>`
 
-There is no external tracker. Issues are markdown files in `issues/` (format and template in `issues/README.md`). Write one, commit and push it, then run `/ship RG-012`.
+There is no external tracker. Issues are markdown files in `issues/` (format and template in `issues/README.md`). Write one, commit and push it, then run `/ship route-generator-plan`.
 
-`/ship RG-012` runs the whole flow with nobody watching: it reads `issues/RG-012.md`, plans it (on Fable, falling back to Opus), executes, loops review→revise up to 3 times, writes the summary with a **low / med / high** criticality rating, and then:
+`/ship route-generator-plan` runs the whole flow with nobody watching: it reads `issues/route-generator-plan.md`, plans it (on Fable, falling back to Opus), executes, loops review→revise up to 3 times, writes the summary with a **low / med / high** criticality rating, and then:
 - **low / med**: runs finish-cleanup, which marks the issue `done` inside the PR and merges.
 - **high**, or any stage that blocks: stops before merging and marks the issue `review` or `blocked` on its feature branch so you can look at it.
 
 Either way it sends a push notification and prints `CRITICALITY: ...` at the end. The rating rubric is in `skills/summarize/SKILL.md`.
 
 Run it from:
-- **Laptop:** `claude "/ship RG-012"` in the project repo.
-- **Phone:** start a Claude Code session on the project repo in the Claude app (cloud), or connect via Remote Control to a session on your laptop, and send `/ship RG-012`. The issue file must already be pushed.
+- **Laptop:** `claude "/ship route-generator-plan"` in the project repo.
+- **Phone:** start a Claude Code session on the project repo in the Claude app (cloud), or connect via Remote Control to a session on your laptop, and send `/ship route-generator-plan`. The issue file must already be pushed.
 
 ### Large features → epics
 
