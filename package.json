@@ -1,0 +1,28 @@
+{
+  "name": "route-gen",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Random walking route generator for New Zealand regions.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "npm run lint:eslint && npm run lint:types && npm run lint:format",
+    "lint:eslint": "eslint .",
+    "lint:types": "tsc --noEmit",
+    "lint:format": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

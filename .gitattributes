@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+# Text fixtures stay LF on every platform
+test/fixtures/** text eol=lf
+
+# Binaries
+*.bin binary
+*.pbf binary
+*.gz binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
