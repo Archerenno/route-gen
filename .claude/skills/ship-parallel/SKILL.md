@@ -1,6 +1,6 @@
 ---
 name: ship-parallel
-description: Same as /ship, but tasks inside a large-feature epic that don't depend on each other run concurrently, in waves of up to 3. Atomic issues behave exactly like /ship. Usage: /ship-parallel RG-012
+description: Same as /ship, but tasks inside a large-feature epic that don't depend on each other run concurrently, in waves of up to 3. Atomic issues behave exactly like /ship. Usage: /ship-parallel route-generator-plan
 argument-hint: <issue-id | path to issues/<ID>.md>
 disable-model-invocation: true
 model: opus

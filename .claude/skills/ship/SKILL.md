@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Run the full development pipeline for a local issue file (issues/<ID>.md), unattended. Atomic issues go plan, execute, review loop, summarize, criticality, then merge (low/med) or pause (high). Large features become an epic of dependency-ordered task issues, shipped one at a time. Re-running on an epic resumes it. Usage: /ship RG-012
+description: Run the full development pipeline for a local issue file (issues/<ID>.md), unattended. Atomic issues go plan, execute, review loop, summarize, criticality, then merge (low/med) or pause (high). Large features become an epic of dependency-ordered task issues, shipped one at a time. Re-running on an epic resumes it. Usage: /ship route-generator-plan
 argument-hint: <issue-id | path to issues/<ID>.md>
 disable-model-invocation: true
 model: opus
@@ -37,9 +37,21 @@ escalate.
 
 ## The tracker: issue files
 
-There is no external tracker. Every issue is a markdown file
-`issues/<ID>.md` whose YAML front-matter holds its state. The format is in
-`issues/README.md`. Read it once before Step 0.
+There is no external tracker. Every issue is a markdown file in `issues/`
+(anything except `README.md`). The format is in `issues/README.md`. Read it
+once before Step 0.
+
+- **The id is the file stem**, e.g. `issues/route-generator-plan.md` has id
+  `route-generator-plan`. If the file has front-matter with an `id:`, that id
+  wins.
+- **The body is free-form.** The preferred format is an *idea doc*: prose
+  sections such as "The idea", "Core experience", "Scope", "Backlog",
+  "Out of scope", "Decisions log", "First milestone", "Risks". Never rewrite
+  or reformat the human's body text.
+- **Front-matter is optional.** A file without it counts as
+  `type: issue, status: open`. The first time the pipeline writes a status
+  to such a file, insert a front-matter block at the very top (`id`, `type`,
+  `status`, plus any other keys needed) and leave the body untouched.
 
 Where status lives:
 - The **base branch** copy is the source of truth for the brief itself,
@@ -54,14 +66,18 @@ To **set a status**:
 - If no branch exists yet (e.g. planning failed): edit the file in the main
   working tree, leave it uncommitted, and say so in the report.
 
-To **read a status**: if `origin/feat/<id-lowercase>-*` exists, read
-`git show origin/feat/<…>:issues/<ID>.md`. Otherwise read
+To **read a status**: if `origin/feat/<id>` exists, read
+`git show origin/feat/<id>:issues/<ID>.md`. Otherwise read
 `git show origin/<base>:issues/<ID>.md`.
 
 ## Step 0: Intake
 
-1. `$ARGUMENTS` is an issue id (e.g. `RG-012`) or a path to its file. If it
-   is missing, or `issues/<ID>.md` doesn't exist, stop and say so.
+1. The first token of `$ARGUMENTS` is an issue id (e.g.
+   `route-generator-plan`) or a path to its file (e.g.
+   `issues/route-generator-plan.md`, or just `route-generator-plan.md`,
+   which means the file of that name in `issues/`). If it is missing, or the
+   file doesn't exist, stop and say so. Anything after the first token is a
+   **note from the human**. Pass it to the planner along with the issue.
 2. `git fetch origin`. Choose the base branch: `dev` if it exists on origin,
    otherwise the default branch. The issue file must be committed on
    `origin/<base>`. If it isn't, stop and say: "commit and push
@@ -72,13 +88,16 @@ To **read a status**: if `origin/feat/<id-lowercase>-*` exists, read
    - `status: done` means stop and report that there is nothing to do.
    - Otherwise continue below.
 4. Choose the names every stage will share:
-   - slug: `<issue-id-lowercase>-<short-kebab-title>`, e.g. `rg-012-csv-export`
+   - slug: the issue id, lowercased, e.g. `route-generator-plan`. Keep it
+     exactly this so later runs can find the branch from the id alone.
    - feature branch: `feat/<slug>`
    - worktree: `../<repo-name>-<slug>`
    - plan path: `plan/<slug>.md`
    - scope path (only used if large): `plan/epics/<slug>/scope.md`
 5. Write the stage marker:
    `mkdir -p "${CLAUDE_PROJECT_DIR:-.}/.claude/state" && echo "ship" > "${CLAUDE_PROJECT_DIR:-.}/.claude/state/current-stage"`
+   Then make sure git ignores it locally, so no stage ever commits it:
+   `grep -qx '.claude/state/' "$(git rev-parse --git-common-dir)/info/exclude" || echo '.claude/state/' >> "$(git rev-parse --git-common-dir)/info/exclude"`
 
 ## Step 1: Plan and size triage (Fable)
 
@@ -92,7 +111,18 @@ base branch, feature branch, worktree, plan path and scope path. If this
 issue is a task inside an epic (`type: task`), also pass `FORCE_ATOMIC` and
 the epic's scope path, so the planner reads the scope for context and does
 not split the task again. The task's `## Start prompt` section is the
-planner's main brief. Pipeline mode means:
+planner's main brief. Also pass these reading rules for idea-doc sections,
+which apply to every planning-type stage (plan, both scope passes,
+breakdown):
+- **Decisions log** entries marked decided are fixed requirements, not
+  assumptions to revisit.
+- **Backlog** and **Out of scope** items are not built. Only make room for
+  them where that costs nothing extra.
+- A **First milestone** section is done before anything that depends on its
+  answer. In an epic it becomes the first task(s).
+- **Open questions** and **Risks** go into the plan or scope's risks and
+  assumptions.
+Pipeline mode means:
 - Do not ask clarifying questions. Resolve each ambiguity with the most
   conservative reasonable assumption and record it as
   `ASSUMED: <decision> (because <reason>)`.
@@ -176,8 +206,8 @@ Any blocked stage, exhausted review loop, or failed merge:
 1. Reset the stage marker:
    `echo "idle" > "${CLAUDE_PROJECT_DIR:-.}/.claude/state/current-stage"`
 2. Send one PushNotification (under 200 chars), leading with what the human
-   needs to act on, e.g. `RG-012 HIGH, needs your review: PR #41 changes auth middleware`
-   or `RG-012 LOW, merged: PR #41 CSV export`.
+   needs to act on, e.g. `route-generator-plan HIGH, needs your review: PR #41 changes auth middleware`
+   or `route-generator-plan LOW, merged: PR #41 CSV export`.
 3. Print in the terminal:
    - `CRITICALITY: LOW | MED | HIGH` on its own line, with a one-sentence reason
    - issue id, its new status, and where that status is recorded (base
@@ -198,3 +228,8 @@ Any blocked stage, exhausted review loop, or failed merge:
 - Never push to the base branch directly. Issue-file changes reach it only
   through PRs.
 - Only work on the issue or epic you were given.
+- No stage creates paid or external resources (cloud projects, accounts,
+  API keys, databases, deployments) or writes secrets. Code reads that
+  config from environment variables with a documented `.env.example`, and
+  tests run without it. The summary lists the external setup the human
+  still has to do under "Anything the human should check".
